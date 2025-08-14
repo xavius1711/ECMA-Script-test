@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Quản lý sản phẩm</title>
+    <style>
+      table,
+      th,
+      td {
+        border: 1px solid black;
+        border-collapse: collapse;
+        padding: 8px;
+      }
+      #productForm {
+        margin-bottom: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Quản lý sản phẩm</h2>
+
+    <!-- Menu chức năng -->
+    <label for="menu">Chọn chức năng:</label>
+    <select id="menu">
+      <option value="add">Thêm sản phẩm</option>
+      <option value="view">Xem sản phẩm</option>
+      <option value="edit">Sửa sản phẩm</option>
+      <option value="delete">Xóa sản phẩm</option>
+      <option value="exit">0 - Thoát chương trình</option>
+    </select>
+    <br /><br />
+    <div id="mainContent">
+      <!-- Form sản phẩm -->
+      <form id="productForm">
+        <label>Mã SP: <input type="text" id="id" required /></label>
+        <label>Tên SP: <input type="text" id="name" required /></label>
+        <label>Giá: <input type="number" id="price" required /></label>
+        <label>Số lượng: <input type="number" id="quantity" required /></label>
+        <button type="submit" id="submitBtn">Thêm sản phẩm</button>
+      </form>
+      <h3>Danh sách sản phẩm</h3>
+      <table id="productTable">
+        <thead>
+          <tr>
+            <th>Mã SP</th>
+            <th>Tên SP</th>
+            <th>Giá</th>
+            <th>Số lượng</th>
+            <th>Total</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <script>
+      class Product {
+        constructor(id, name, price, quantity) {
+          this.id = id;
+          this.name = name;
+          this.price = price;
+          this.quantity = quantity;
+        }
+      }
+
+      const products = [];
+      let editIndex = null;
+
+      const form = document.getElementById("productForm");
+      const submitBtn = document.getElementById("submitBtn");
+
+      document.getElementById("menu").addEventListener("change", function () {
+        if (this.value === "add") {
+          form.style.display = "";
+          submitBtn.textContent = "Thêm sản phẩm";
+          editIndex = null;
+          form.reset();
+        } else if (this.value === "edit") {
+          const editId = prompt("Nhập mã sản phẩm bạn muốn sửa:");
+          const index = products.findIndex((p) => p.id === editId);
+          if (index === -1) {
+            alert("Không tìm thấy sản phẩm với mã này!");
+            form.style.display = "none";
+            this.value = "view";
+            return;
+          }
+          const { id, name, price, quantity } = products[index];
+          const newName = prompt("Nhập tên mới cho sản phẩm:", name);
+          const newPrice = parseFloat(
+            prompt("Nhập giá mới cho sản phẩm:", price)
+          );
+          const newQuantity = parseInt(
+            prompt("Nhập số lượng mới cho sản phẩm:", quantity),
+            10
+          );
+
+          if (
+            !newName ||
+            isNaN(newPrice) ||
+            isNaN(newQuantity) ||
+            newPrice <= 0 ||
+            newQuantity <= 0
+          ) {
+            alert("Thông tin nhập không hợp lệ!");
+            form.style.display = "none";
+            this.value = "view";
+            return;
+          }
+
+          products[index] = {
+            ...products[index],
+            id: editId,
+            name: newName,
+            price: newPrice,
+            quantity: newQuantity,
+          };
+          renderTable();
+          alert("Cập nhật sản phẩm thành công!");
+          form.style.display = "none";
+          this.value = "view";
+        } else if (this.value === "view") {
+          form.style.display = "none";
+          submitBtn.textContent = "Thêm sản phẩm";
+          editIndex = null;
+          form.reset();
+        } else if (this.value === "delete") {
+          form.style.display = "none";
+          submitBtn.textContent = "Thêm sản phẩm";
+          editIndex = null;
+          form.reset();
+          const deleteId = prompt("Nhập mã sản phẩm bạn muốn xóa:");
+          const index = products.findIndex((p) => p.id === deleteId);
+          if (index === -1) {
+            alert("Không tìm thấy sản phẩm với mã này!");
+            this.value = "view";
+            return;
+          }
+          if (confirm("Bạn có chắc muốn xóa sản phẩm này?")) {
+            products.splice(index, 1);
+            renderTable();
+            alert("Xóa sản phẩm thành công!");
+          }
+          this.value = "view";
+        } else if (this.value === "exit") {
+          document.getElementById("mainContent").style.display = "none";
+        }
+      });
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const id = document.getElementById("id").value.trim();
+        const name = document.getElementById("name").value.trim();
+        const price = parseFloat(document.getElementById("price").value);
+        const quantity = parseInt(
+          document.getElementById("quantity").value,
+          10
+        );
+
+        // Validate dữ liệu
+        if (!id || !name || isNaN(price) || isNaN(quantity)) {
+          alert("Vui lòng nhập đầy đủ thông tin sản phẩm!");
+          return;
+        }
+        if (price <= 0 || quantity <= 0) {
+          alert("Giá và số lượng phải lớn hơn 0!");
+          return;
+        }
+        // Kiểm tra trùng mã sản phẩm khi thêm mới
+        if (editIndex === null && products.some((p) => p.id === id)) {
+          alert("Mã sản phẩm đã tồn tại!");
+          return;
+        }
+
+        if (editIndex !== null) {
+          products[editIndex] = {
+            ...products[editIndex],
+            id,
+            name,
+            price,
+            quantity,
+          };
+          editIndex = null;
+          submitBtn.textContent = "Thêm sản phẩm";
+        } else {
+          products.push(new Product(id, name, price, quantity));
+        }
+        renderTable();
+        this.reset();
+      });
+
+      const renderTable = () => {
+        const tbody = document.querySelector("#productTable tbody");
+        tbody.innerHTML = "";
+        products.forEach((p, index) => {
+          const total = p.price * p.quantity;
+          const row = `<tr>
+            <td>${p.id}</td>
+            <td>${p.name}</td>
+            <td>${p.price}</td>
+            <td>${p.quantity}</td>
+            <td>${total}</td>
+            <td>
+              <button onclick="editProduct(${index})">Sửa</button>
+              <button onclick="deleteProduct(${index})">Xóa</button>
+            </td>
+          </tr>`;
+          tbody.innerHTML += row;
+        });
+      };
+
+      window.editProduct = (index) => {
+        const { id, name, price, quantity } = products[index];
+        document.getElementById("id").value = id;
+        document.getElementById("name").value = name;
+        document.getElementById("price").value = price;
+        document.getElementById("quantity").value = quantity;
+        editIndex = index;
+        document.getElementById("menu").value = "edit";
+        submitBtn.textContent = "Lưu thay đổi";
+        form.style.display = "";
+      };
+
+      window.deleteProduct = (index) => {
+        if (confirm("Bạn có chắc muốn xóa sản phẩm này?")) {
+          products.splice(index, 1);
+          renderTable();
+        }
+      };
+
+      // Hiển thị bảng khi tải trang
+      renderTable();
+    </script>
+  </body>
+</html>
